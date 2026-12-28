@@ -8,8 +8,8 @@ Um editor de PDF que é seu de verdade.
   e compartilhar.
 
 O instalador vai copiar o programa para a pasta escolhida e criar atalhos no
-menu Iniciar. Suas preferências ficam em %LOCALAPPDATA%\Old School PDF e não
-são apagadas ao desinstalar.
+menu Iniciar. Suas preferências e alterações ainda não recuperadas ficam em
+%LOCALAPPDATA%\Old School PDF e não são apagadas ao desinstalar.
 
 Para o OCR (reconhecimento de texto em digitalizações), indique depois a pasta
 com os modelos de idioma em OCR > Configurar OCR local.

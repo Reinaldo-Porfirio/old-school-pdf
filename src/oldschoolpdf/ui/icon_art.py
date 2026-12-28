@@ -304,6 +304,14 @@ ART: dict[str, str] = {
         '<path d="M14 18.5h6.5l-2.2-2.2M20.5 21.5H14l2.2 2.2" fill="none" stroke="#2f8a16" '
         'stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>'
     ),
+    "tip": (
+        '<path d="M12 1.5a7 7 0 0 0-4 12.7V17h8v-2.8a7 7 0 0 0-4-12.7z" fill="url(#gY)" '
+        'stroke="#8a6a00" stroke-linejoin="round"/>'
+        '<path d="M10 16v-4.5L8.6 9.6M14 16v-4.5l1.4-1.9" stroke="#b06a00" fill="none"/>'
+        '<rect x="8.5" y="17" width="7" height="4" rx="1" fill="url(#gG)" stroke="#5a6b80"/>'
+        '<path d="M8.5 19h7M10.5 22.4h3" stroke="#5a6b80"/>'
+        '<path d="M9 6a3.6 3.6 0 0 1 2.6-2" stroke="#fff" stroke-width="1.4" fill="none"/>'
+    ),
     "remove_stamps": _page(4, 2, 16, 20) + '<path d="M7 9h10M7 12h8" stroke="#c0c8d2"/>'
     '<path d="M7.5 17.5 13 11" stroke="#e8483a" stroke-opacity=".5" stroke-width="3"/>'
     '<circle cx="17" cy="17" r="5.5" fill="url(#gR)" stroke="#7a1a10"/>'

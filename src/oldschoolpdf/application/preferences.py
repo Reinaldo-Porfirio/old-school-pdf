@@ -38,6 +38,7 @@ DEFAULT_SHORTCUTS = {
     **EDITOR_SHORTCUTS,
 }
 DEFAULT_THEME = "Clássico 2000"
+MAX_RECENT = 10
 THEME_NAMES = (DEFAULT_THEME,)
 
 
@@ -52,3 +53,7 @@ class Preferences:
     pdf_parallelism: int = 2
     ocr_tessdata: str = ""
     ocr_languages: tuple[str, ...] = ()
+    show_splash: bool = True
+    show_tips: bool = True
+    remember_recent: bool = True
+    keep_recovery: bool = True

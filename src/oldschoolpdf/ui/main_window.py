@@ -34,7 +34,7 @@ from PySide6.QtWidgets import (
 from oldschoolpdf import __version__
 from oldschoolpdf.application.capability_service import CapabilitiesService
 from oldschoolpdf.application.contracts import JobService
-from oldschoolpdf.application.pdf_viewer import PdfWorkspace
+from oldschoolpdf.application.pdf_viewer import PdfViewer, PdfWorkspace
 from oldschoolpdf.application.preferences import THEME_NAMES, Preferences
 from oldschoolpdf.domain.editing import TEXT_ANNOTATIONS
 from oldschoolpdf.domain.errors import SettingsError
@@ -47,14 +47,17 @@ from oldschoolpdf.ui.dialogs import PreferencesDialog
 from oldschoolpdf.ui.docks import JobsDock, NavigationDock, PropertiesDock
 from oldschoolpdf.ui.document_tools import DocumentTools
 from oldschoolpdf.ui.edit_dialogs import local_pdf_drops
+from oldschoolpdf.ui.home_page import HomePage
 from oldschoolpdf.ui.icons import app_icon, command_icon
+from oldschoolpdf.ui.mascot import mascot_pixmap
 from oldschoolpdf.ui.media_tools import MEDIA_ACTIONS, MediaTools
 from oldschoolpdf.ui.organize_tools import OrganizeTools
-from oldschoolpdf.ui.pages import CapabilitiesPage, GuidePage, HomePage
+from oldschoolpdf.ui.pages import CapabilitiesPage, GuidePage
 from oldschoolpdf.ui.pdf_tab import DEFAULT_PEN, ZOOM_LEVELS, PdfTab
 from oldschoolpdf.ui.print_tools import PrintTools
 from oldschoolpdf.ui.security_tools import SecurityTools
 from oldschoolpdf.ui.stamp_tools import StampTools
+from oldschoolpdf.ui.start_tools import StartTools
 from oldschoolpdf.ui.text_tools import TextTools
 from oldschoolpdf.ui.themes import apply_theme
 
@@ -113,6 +116,7 @@ class MainWindow(QMainWindow):
         self.text_tools = TextTools(self)
         self.organize_tools = OrganizeTools(self)
         self.stamp_tools = StampTools(self)
+        self.start_tools = StartTools(self)
         # Cor e espessura da caneta, compartilhadas entre as abas.
         self.pen = dict(DEFAULT_PEN)
         self._active_pdf: PdfTab | None = None
@@ -230,6 +234,7 @@ class MainWindow(QMainWindow):
             "previous_tab", self.tr("Aba a&nterior"), "document", lambda: self.cycle_tab(-1)
         )
         self._action("help", self.tr("A&juda offline"), "info", lambda: self.open_page("guide"))
+        self._action("tip", self.tr("&Dica do dia…"), "tip", self.start_tools.show_tip)
         self._action("quit", self.tr("&Sair"), "close", self.close)
         self._action("about", self.tr("&Sobre o Old School PDF…"), "info", self.show_about)
         self._action(
@@ -524,7 +529,7 @@ class MainWindow(QMainWindow):
         return menu
 
     def _create_menus(self) -> None:
-        self._menu(
+        file_menu = self._menu(
             "file",
             self.tr("&Arquivo"),
             (
@@ -540,6 +545,11 @@ class MainWindow(QMainWindow):
                 "quit",
             ),
         )
+        self.recent_menu = QMenu(self.tr("Abrir &recente"), self)
+        self.recent_menu.setObjectName("menu_recent")
+        self.recent_menu.setToolTipsVisible(True)
+        self.recent_menu.aboutToShow.connect(lambda: self.start_tools.fill_menu(self.recent_menu))
+        file_menu.insertMenu(self.actions["save_as"], self.recent_menu)
         edit = self._menu(
             "edit",
             self.tr("&Editar"),
@@ -660,7 +670,9 @@ class MainWindow(QMainWindow):
         )
         self.window_menu = self._menu("window", self.tr("&Janela"))
         self.window_menu.aboutToShow.connect(self._populate_window_menu)
-        self._menu("help", self.tr("Aj&uda"), ("help", "guide", "capabilities", "|", "about"))
+        self._menu(
+            "help", self.tr("Aj&uda"), ("help", "guide", "tip", "capabilities", "|", "about")
+        )
 
     def _create_statusbar(self) -> None:
         bar = self.statusBar()
@@ -684,11 +696,14 @@ class MainWindow(QMainWindow):
                 self.tabs.setCurrentIndex(index)
                 return page
         if key == "home":
-            page = HomePage()
-            page.open_requested.connect(self._open_pdf_dialog)
+            start = self.start_tools
+            page = HomePage(start.recent, self.preferences.remember_recent)
+            page.task_requested.connect(start.run_task)
+            page.recent_requested.connect(start.open_recent)
+            page.clear_requested.connect(start.clear_recent)
             page.guide_requested.connect(lambda: self.open_page("guide"))
+            page.tip_requested.connect(start.show_tip)
             page.preferences_requested.connect(self.show_preferences)
-            page.capabilities_requested.connect(lambda: self.open_page("capabilities"))
             title = self.tr("Início")
         elif key == "guide":
             page = GuidePage()
@@ -765,41 +780,41 @@ class MainWindow(QMainWindow):
                 self.tabs.setCurrentWidget(existing)
                 opened.append(existing)
                 continue
-            tab = PdfTab(self.pdf_workspace.open(absolute), self.pen)
-            tab.canvas.addAction(self.actions["copy"])
-            tab.updated.connect(self._update_pdf_controls)
-            tab.close_requested.connect(
-                lambda widget=tab: self.close_tab(self.tabs.indexOf(widget))
-            )
-            tab.feedback.connect(lambda message, widget=tab: self._pdf_feedback(widget, message))
-            tab.placement_ready.connect(
-                lambda kind, region, widget=tab: self._apply_placement(widget, kind, region)
-            )
-            tab.viewer.signatures_ready.connect(
-                lambda reports, widget=tab: self.security_tools.report(widget, reports)
-            )
-            tab.viewer.thumbnail_ready.connect(
-                lambda page, frame, widget=tab: self.navigation_dock.show_thumbnail(
-                    widget, page, frame
-                )
-            )
-            tab.viewer.search_changed.connect(self._update_pdf_controls)
-            tab.viewer.outline_changed.connect(self._update_pdf_controls)
-            tab.viewer.edit_reported.connect(
-                lambda action, report, widget=tab: self.organize_tools.report(
-                    widget, action, report
-                )
-            )
-            tab.viewer.edit_reported.connect(
-                lambda action, report, widget=tab: self.stamp_tools.report(widget, action, report)
-            )
-            index = self.tabs.addTab(
-                tab, command_icon("document"), absolute.name.replace("&", "&&")
-            )
-            self.tabs.setTabToolTip(index, escape(absolute.name))
-            self.tabs.setCurrentIndex(index)
-            opened.append(tab)
+            opened.append(self._add_pdf_tab(self.pdf_workspace.open(absolute), absolute))
         return opened
+
+    def open_recovered(self, session) -> PdfTab:
+        """Aba com as alterações de uma sessão interrompida, ainda por gravar."""
+        return self._add_pdf_tab(self.pdf_workspace.open(session.source, session), session.source)
+
+    def _add_pdf_tab(self, viewer: PdfViewer, absolute: Path) -> PdfTab:
+        tab = PdfTab(viewer, self.pen)
+        tab.canvas.addAction(self.actions["copy"])
+        tab.updated.connect(self._update_pdf_controls)
+        viewer.changed.connect(lambda widget=tab: self.start_tools.remember_tab(widget))
+        tab.close_requested.connect(lambda widget=tab: self.close_tab(self.tabs.indexOf(widget)))
+        tab.feedback.connect(lambda message, widget=tab: self._pdf_feedback(widget, message))
+        tab.placement_ready.connect(
+            lambda kind, region, widget=tab: self._apply_placement(widget, kind, region)
+        )
+        tab.viewer.signatures_ready.connect(
+            lambda reports, widget=tab: self.security_tools.report(widget, reports)
+        )
+        tab.viewer.thumbnail_ready.connect(
+            lambda page, frame, widget=tab: self.navigation_dock.show_thumbnail(widget, page, frame)
+        )
+        tab.viewer.search_changed.connect(self._update_pdf_controls)
+        tab.viewer.outline_changed.connect(self._update_pdf_controls)
+        tab.viewer.edit_reported.connect(
+            lambda action, report, widget=tab: self.organize_tools.report(widget, action, report)
+        )
+        tab.viewer.edit_reported.connect(
+            lambda action, report, widget=tab: self.stamp_tools.report(widget, action, report)
+        )
+        index = self.tabs.addTab(tab, command_icon("document"), absolute.name.replace("&", "&&"))
+        self.tabs.setTabToolTip(index, escape(absolute.name))
+        self.tabs.setCurrentIndex(index)
+        return tab
 
     def _pdf_tabs(self) -> Iterable[PdfTab]:
         return (
@@ -912,6 +927,7 @@ class MainWindow(QMainWindow):
             self.document_status.setText(viewer.notice if viewer else self.tr("Sem documento"))
         self.navigation_dock.show_document(tab)
         self.properties_dock.show_document(tab)
+        self.start_tools.continue_task()
 
     def _populate_window_menu(self) -> None:
         self.window_menu.clear()
@@ -947,6 +963,7 @@ class MainWindow(QMainWindow):
             if key in self.actions:
                 self.actions[key].setShortcut(QKeySequence(shortcut))
         self.media_tools.update_controls()
+        self.start_tools.apply_preferences()
         if isinstance(page := self.tabs.currentWidget(), CapabilitiesPage):
             page.refresh()
 
@@ -989,9 +1006,10 @@ class MainWindow(QMainWindow):
             return False
 
     def show_about(self) -> None:
-        QMessageBox.about(
-            self,
-            self.tr("Sobre o Old School PDF"),
+        box = QMessageBox(self)
+        box.setWindowTitle(self.tr("Sobre o Old School PDF"))
+        box.setIconPixmap(mascot_pixmap("feliz", "pdf", 3, round(self.devicePixelRatioF(), 2)))
+        box.setText(
             f"<h2>Old School PDF {__version__}</h2>"
             + self.tr(
                 "<p><b>Editor de PDF grátis, local e sem assinatura</b></p>"
@@ -999,9 +1017,11 @@ class MainWindow(QMainWindow):
                 "<p>Sem login, mensalidade, marca d'água imposta nos seus arquivos ou "
                 "telemetria. Código sob AGPL-3.0-or-later.</p>"
                 "<p>Interface: PySide6 / Qt, opção LGPLv3. "
-                "Ícones originais do projeto. Consulte LICENSE e THIRD_PARTY_NOTICES.md.</p>"
-            ),
+                "Ícones e mascote originais do projeto. Consulte LICENSE e "
+                "THIRD_PARTY_NOTICES.md.</p>"
+            )
         )
+        box.exec()
 
     def dragEnterEvent(self, event: QDragEnterEvent) -> None:
         if event.mimeData().hasUrls():

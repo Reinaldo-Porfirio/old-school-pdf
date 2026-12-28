@@ -267,3 +267,30 @@ seta (`L` com ponta fechada). Mover linhas e desenhos desloca os pontos com
 um modo de traço com prévia ao vivo, e `PdfTab` mostra a barra de cor e espessura; a janela
 compartilha a escolha entre as abas. `ui/stamp_tools.py` liga os comandos aos diálogos de
 `ui/stamp_dialogs.py`.
+
+## Início, mascote e recuperação (0.11)
+
+`ui/home_page.py` é só apresentação: emite a tarefa escolhida ou o arquivo recente.
+`ui/start_tools.py` decide o que fazer. Tarefas que escolhem os próprios arquivos disparam o
+comando da janela; as outras pedem um PDF e ficam em espera (`_waiting`) até a página aparecer.
+Trocar de aba, um erro de abertura ou a falta de permissão cancelam a espera.
+
+`ui/mascot.py` desenha o Tubinho em código, numa grade de 48 × 48, com expressões e poses.
+`mascot_pixmap` amplia por um fator inteiro, considerando a densidade da tela, para não borrar.
+`ui/welcome.py` tem a tela de abertura, as dicas e o diálogo de recuperação. `app.main` mostra a
+abertura antes de criar a janela; quando há um PDF na linha de comando, ela não segura o documento.
+
+`infrastructure/recovery.py` guarda o trabalho não gravado. Cada documento editado tem uma pasta
+`sessao-*` dentro de `recuperacao`, ao lado das preferências, com:
+
+- as revisões de `PdfHistory`, já sincronizadas no disco por `save_validated`;
+- `em-uso.lock`, um `QLockFile` que só a morte do processo dono libera;
+- `sessao.json`, com o original, o nome da última revisão, a página e o horário, gravado com troca
+  atômica.
+
+`PdfViewer._remember_work` mantém o registro igual ao estado da aba: ele existe só enquanto há
+alterações por gravar. Na limpeza, o registro sai antes das revisões; se ela parar no meio, algo
+descartado não volta a ser oferecido. `RecoveryStore.pending` ignora pastas com trava viva,
+registros inválidos e nomes que não sejam de uma revisão da própria pasta, e apaga sobras sem
+registro com mais de uma hora. Sem acesso à pasta, ou com o recurso desligado, o programa usa a
+pasta temporária do sistema, como antes.

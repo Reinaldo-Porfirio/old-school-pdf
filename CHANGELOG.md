@@ -1,5 +1,21 @@
 # Alterações
 
+## 0.11.0 · 28/12/2026
+
+Mais fácil de usar, e com mascote.
+
+- **Tubinho**, o mascote: um monitor de tubo em pixel art, original do projeto. Ele pisca, muda de
+  expressão e pode ser cutucado.
+- **Tela inicial nova:** "O que você quer fazer?", com doze tarefas em linguagem comum. O programa
+  pede o arquivo quando precisa e já abre a ferramenta certa.
+- **Arquivos recentes** no Início e em Arquivo > Abrir recente. A lista fica só no computador, pode
+  ser limpa e pode ser desligada.
+- **Recuperação depois de uma queda:** se faltar luz ou o programa fechar sozinho, as alterações
+  não gravadas são oferecidas na próxima abertura. Nada é apagado sem confirmação.
+- **Tela de abertura** e **Dica do dia**, como nos programas dos anos 2000. As duas podem ser
+  desligadas.
+- O roteiro de construção saiu da tela inicial; o histórico de versões está neste arquivo.
+
 ## 0.10.0 · 23/11/2026
 
 Ferramentas do dia a dia.

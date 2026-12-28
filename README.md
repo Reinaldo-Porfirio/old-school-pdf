@@ -11,6 +11,8 @@ Editor de PDF para Windows que funciona **sem internet**, com visual de software
 dos anos 2000: relevo 3D, barras de título em degradê, ícones coloridos e menus
 completos. Nada de minimalismo.
 
+![Tela inicial com o Tubinho e as tarefas do dia a dia](docs/screenshots/tela-inicial.png)
+
 ![Old School PDF com o visual Clássico 2000](docs/screenshots/classico-2000-pdf.png)
 
 ## ⬇️ Baixar
@@ -19,8 +21,8 @@ completos. Nada de minimalismo.
 
 | Arquivo | Para quem |
 |---|---|
-| [**OldSchoolPDF-0.10.0-setup.exe**](https://github.com/Reinaldo-Porfirio/old-school-pdf/releases/download/v0.10.0/OldSchoolPDF-0.10.0-setup.exe) (≈ 45 MB) | **Recomendado.** Instalador com atalhos e desinstalação. Não pede administrador. |
-| [**OldSchoolPDF-0.10.0-sem-instalar.zip**](https://github.com/Reinaldo-Porfirio/old-school-pdf/releases/download/v0.10.0/OldSchoolPDF-0.10.0-sem-instalar.zip) (≈ 59 MB) | Para quem não quer instalar: extraia em qualquer pasta e abra `OldSchoolPDF.exe`. |
+| [**OldSchoolPDF-0.11.0-setup.exe**](https://github.com/Reinaldo-Porfirio/old-school-pdf/releases/download/v0.11.0/OldSchoolPDF-0.11.0-setup.exe) (≈ 45 MB) | **Recomendado.** Instalador com atalhos e desinstalação. Não pede administrador. |
+| [**OldSchoolPDF-0.11.0-sem-instalar.zip**](https://github.com/Reinaldo-Porfirio/old-school-pdf/releases/download/v0.11.0/OldSchoolPDF-0.11.0-sem-instalar.zip) (≈ 59 MB) | Para quem não quer instalar: extraia em qualquer pasta e abra `OldSchoolPDF.exe`. |
 
 **Requisitos:** Windows 10 ou 11 de 64 bits e cerca de 140 MB livres em disco. Não precisa
 de Python, de conta nem de internet. Foi testado no Windows 11. O Windows 10 é aceito,
@@ -30,10 +32,14 @@ mas ainda não foi testado.
 > código, então o SmartScreen avisa na primeira vez. Clique em **Mais informações >
 > Executar assim mesmo**. Para conferir se o arquivo é o original, compare o
 > SHA-256 com o publicado na [página da versão](https://github.com/Reinaldo-Porfirio/old-school-pdf/releases/latest)
-> (no PowerShell: `Get-FileHash .\OldSchoolPDF-0.10.0-setup.exe`).
+> (no PowerShell: `Get-FileHash .\OldSchoolPDF-0.11.0-setup.exe`).
 
 ## O que ele faz
 
+- **Começar fácil:** a tela inicial pergunta o que você quer fazer e o **Tubinho**, o monitor
+  de tubo do programa, leva você até lá. Tem arquivos recentes e Dica do dia.
+- **Não perder trabalho:** se faltar luz ou o programa cair, as alterações não gravadas são
+  oferecidas na próxima abertura.
 - **Ler:** abas, miniaturas, zoom, rolagem contínua, busca com acentos e cópia de texto.
 - **Organizar:** mesclar, dividir, extrair, reordenar arrastando miniaturas, girar e excluir páginas,
   inserir páginas em branco, cortar margens e mudar o tamanho do papel (A4, A5, Carta, Ofício).
@@ -70,8 +76,8 @@ Execute o `setup.exe`. O instalador:
 - vem com tudo incluído, até a assinatura digital.
 
 Para desinstalar, use **Configurações > Aplicativos > Old School PDF**. A desinstalação
-remove programa, atalhos e associações. As preferências ficam em
-`%LOCALAPPDATA%\Old School PDF` e não são apagadas.
+remove programa, atalhos e associações. As preferências e as alterações ainda não
+recuperadas ficam em `%LOCALAPPDATA%\Old School PDF` e não são apagadas.
 
 Na versão **sem instalar**, basta apagar a pasta extraída.
 
@@ -227,7 +233,9 @@ disco; salve as alterações da aba antes. Funciona em lote, com vários PDFs de
 
 O INI de preferências fica em `%LOCALAPPDATA%\Old School PDF\settings.ini`. O
 caminho efetivo aparece em **Ferramentas > Preferências > Local e privacidade**.
-Ele guarda aparência, atalhos, organização da janela e limites de leitura. Página,
+Ele guarda aparência, atalhos, organização da janela, limites de leitura e a lista de
+arquivos recentes, que pode ser desligada. As versões de trabalho das abas editadas ficam
+na pasta `recuperacao`, ao lado dele, até você fechar a aba. Página,
 zoom e revisões ficam na sessão da aba. A gravação atômica exige a identificação do
 Old School PDF em arquivos INI preexistentes e preserva outros arquivos indicados
 por engano.

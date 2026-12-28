@@ -3,6 +3,7 @@
 import argparse
 import sys
 from pathlib import Path
+from time import monotonic
 
 from PySide6.QtCore import QLibraryInfo, QLocale, QTimer, QTranslator
 from PySide6.QtWidgets import QApplication
@@ -13,9 +14,11 @@ from oldschoolpdf.application.job_service import JobRegistry
 from oldschoolpdf.application.pdf_viewer import PdfWorkspace
 from oldschoolpdf.infrastructure.dependency_probe import LocalDependencyProbe
 from oldschoolpdf.infrastructure.pdf_process import PdfProcess
+from oldschoolpdf.infrastructure.recovery import RecoveryStore
 from oldschoolpdf.infrastructure.settings_repository import SettingsRepository
 from oldschoolpdf.ui.icons import app_icon
 from oldschoolpdf.ui.main_window import MainWindow
+from oldschoolpdf.ui.welcome import SPLASH_MS, create_splash
 
 
 def configure_application(app: QApplication) -> None:
@@ -35,11 +38,14 @@ def configure_application(app: QApplication) -> None:
 
 def create_window(settings_path: Path | None = None) -> MainWindow:
     jobs = JobRegistry()
+    settings = SettingsRepository(settings_path)
+    # As revisões por gravar ficam ao lado das preferências, na pasta local do usuário.
+    recovery = RecoveryStore(settings.path.parent / "recuperacao")
     return MainWindow(
-        settings=SettingsRepository(settings_path),
+        settings=settings,
         capabilities=CapabilitiesService(LocalDependencyProbe()),
         jobs=jobs,
-        pdf_workspace=PdfWorkspace(jobs, PdfProcess),
+        pdf_workspace=PdfWorkspace(jobs, PdfProcess, recovery),
     )
 
 
@@ -59,10 +65,24 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
     app = QApplication([sys.argv[0]])
     configure_application(app)
+    splash = None
+    started = monotonic()
+    if SettingsRepository(args.settings_file).load_preferences().show_splash:
+        splash = create_splash(app.primaryScreen().devicePixelRatio())
+        splash.show()
+        app.processEvents()
     window = create_window(args.settings_file)
     window.show()
-    if args.pdf:
-        window.open_pdfs(args.pdf)
-    if args.smoke_test:
-        QTimer.singleShot(300, window.close)
+
+    def ready() -> None:
+        if splash is not None:
+            splash.finish(window)
+        if args.smoke_test:
+            window.close()
+        else:
+            window.start_tools.welcome(args.pdf)
+
+    # Com um PDF pedido na linha de comando, a abertura não segura o documento.
+    minimum = 300 if args.smoke_test else 0 if args.pdf or splash is None else SPLASH_MS
+    QTimer.singleShot(max(0, minimum - int((monotonic() - started) * 1000)), ready)
     return app.exec()

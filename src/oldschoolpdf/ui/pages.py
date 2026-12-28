@@ -2,14 +2,11 @@
 
 from html import escape
 
-from PySide6.QtCore import Signal
 from PySide6.QtWidgets import (
-    QFrame,
     QHBoxLayout,
     QHeaderView,
     QLabel,
     QPushButton,
-    QScrollArea,
     QTextBrowser,
     QTreeWidget,
     QTreeWidgetItem,
@@ -18,12 +15,25 @@ from PySide6.QtWidgets import (
 )
 
 from oldschoolpdf.application.capability_service import CapabilitiesService
-from oldschoolpdf.ui.icons import app_icon, command_icon
+from oldschoolpdf.ui.icons import command_icon
 
 GUIDE_HTML = """
 <h1>Guia do Old School PDF</h1>
 <p>Use <b>Arquivo → Abrir PDF</b> (Ctrl+O) ou solte arquivos locais na janela.
 Cada PDF abre em uma aba. Se o arquivo for protegido, informe a senha na própria aba.</p>
+<h2>Tela inicial</h2>
+<p>O <b>Início</b> pergunta o que você quer fazer. Escolha uma tarefa e o Tubinho leva você até a
+ferramenta certa; quando ela precisa de um PDF, o programa pede o arquivo e abre.
+<b>Abertos recentemente</b> mostra os dez últimos PDFs, também em Arquivo → Abrir recente. A lista
+fica só neste computador e pode ser limpa ou desligada em Preferências → Local e privacidade.
+A <b>Dica do dia</b> aparece ao abrir; desmarque Mostrar dicas ao abrir para parar. Ela continua no
+menu Ajuda.</p>
+<h2>Recuperar alterações depois de uma queda</h2>
+<p>Se faltar luz ou o programa fechar sozinho, as alterações não gravadas ficam guardadas neste
+computador. Na próxima abertura, <b>Recuperar marcados</b> abre os documentos com as alterações,
+ainda por gravar; <b>Decidir depois</b> deixa tudo guardado; <b>Descartar tudo</b> pede
+confirmação e apaga. O original nunca é alterado. Desfazer recomeça a partir da versão
+recuperada.</p>
 <h2>Ler e navegar</h2>
 <p>Clique em uma miniatura ou informe o número da página. Page Up e Page Down
 mudam de página. Use a barra de zoom para escolher a escala, ajustar à página
@@ -193,91 +203,6 @@ def section_label(text: str, size: int = 12) -> QLabel:
     font.setBold(True)
     label.setFont(font)
     return label
-
-
-class HomePage(QScrollArea):
-    open_requested = Signal()
-    guide_requested = Signal()
-    preferences_requested = Signal()
-    capabilities_requested = Signal()
-
-    def __init__(self) -> None:
-        super().__init__()
-        self.setObjectName("home_page")
-        self.setWidgetResizable(True)
-        content = QWidget()
-        layout = QVBoxLayout(content)
-        layout.setContentsMargins(20, 20, 20, 20)
-        layout.setSpacing(16)
-        banner = QFrame()
-        banner.setProperty("role", "workspaceHeader")
-        banner_layout = QHBoxLayout(banner)
-        symbol = QLabel()
-        symbol.setPixmap(app_icon().pixmap(48, 48))
-        banner_layout.addWidget(symbol)
-        titles = QVBoxLayout()
-        titles.addWidget(section_label(self.tr("Old School PDF"), 20))
-        subtitle = QLabel(self.tr("Oficina de documentos • local, livre e sem cadastro"))
-        subtitle.setWordWrap(True)
-        titles.addWidget(subtitle)
-        banner_layout.addLayout(titles, 1)
-        layout.addWidget(banner)
-        intro = QLabel(
-            self.tr(
-                "Leia, organize e edite PDFs locais. Proteja cópias com senha, revise áreas "
-                "sensíveis e assine arquivos. Acompanhe as operações na fila de tarefas."
-            )
-        )
-        intro.setWordWrap(True)
-        layout.addWidget(intro)
-        layout.addWidget(section_label(self.tr("Área de trabalho")))
-        buttons = QHBoxLayout()
-        for text, icon, callback in (
-            (self.tr("Abrir PDF"), "open", self.open_requested.emit),
-            (self.tr("Guia offline"), "info", self.guide_requested.emit),
-            (self.tr("Preferências"), "settings", self.preferences_requested.emit),
-            (self.tr("Recursos locais"), "shield", self.capabilities_requested.emit),
-        ):
-            button = QPushButton(command_icon(icon), text)
-            button.clicked.connect(callback)
-            buttons.addWidget(button)
-        buttons.addStretch()
-        layout.addLayout(buttons)
-        layout.addWidget(section_label(self.tr("Roteiro de construção")))
-        roadmap = QTreeWidget()
-        roadmap.setObjectName("roadmap_tree")
-        roadmap.setHeaderLabels([self.tr("Marco"), self.tr("Entrega"), self.tr("Estado")])
-        roadmap.setRootIsDecorated(False)
-        roadmap.setAlternatingRowColors(True)
-        roadmap.setMinimumHeight(205)
-        for row in (
-            ("M0", "Janela, temas, painéis e contratos", "Concluído"),
-            ("M1", "Visualizador e busca em PDFs", "Concluído"),
-            ("M2", "Organização de páginas e exportação", "Concluído"),
-            ("M3", "Anotações e formulários", "Concluído"),
-            ("M4", "OCR, conversão e lotes", "Concluído"),
-            ("M5", "Segurança e assinaturas locais", "Concluído"),
-            ("M6", "Visual Clássico 2000, novo nome e instalador", "Concluído"),
-            ("M7", "Impressão e edição do texto original", "Concluído"),
-            ("M8", "Páginas, marcadores, formulários e Word", "Concluído"),
-            ("M9", "Numeração, marca d'água, substituir e desenho", "Versão atual"),
-            ("M10", "Mais temas e edição de texto em colunas", "Futuro"),
-        ):
-            QTreeWidgetItem(roadmap, row)
-        roadmap.header().setSectionResizeMode(0, QHeaderView.ResizeMode.ResizeToContents)
-        roadmap.header().setSectionResizeMode(1, QHeaderView.ResizeMode.Stretch)
-        roadmap.header().setSectionResizeMode(2, QHeaderView.ResizeMode.ResizeToContents)
-        layout.addWidget(roadmap, 1)
-        note = QLabel(
-            self.tr(
-                "Comandos futuros estão identificados e desabilitados. "
-                "O original é preservado quando você grava uma cópia de trabalho."
-            )
-        )
-        note.setProperty("role", "muted")
-        note.setWordWrap(True)
-        layout.addWidget(note)
-        self.setWidget(content)
 
 
 class GuidePage(QTextBrowser):

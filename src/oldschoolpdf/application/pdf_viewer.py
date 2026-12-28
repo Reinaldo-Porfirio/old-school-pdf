@@ -16,6 +16,7 @@ from oldschoolpdf.application.contracts import ImageBuffer
 from oldschoolpdf.application.job_service import JobRegistry
 from oldschoolpdf.application.pdf_output import PdfOutputTask
 from oldschoolpdf.domain.editing import AnnotationInfo, FormField, OutlineEntry
+from oldschoolpdf.domain.errors import OldSchoolPDFError
 from oldschoolpdf.domain.models import DocumentSession, SignatureState
 from oldschoolpdf.domain.tasks import TaskSpec, TaskState
 from oldschoolpdf.domain.text_editing import block_from_dict
@@ -23,6 +24,11 @@ from oldschoolpdf.domain.viewer import MAX_SEARCH_HITS, PdfInfo, PdfRect, Raster
 
 if TYPE_CHECKING:
     from oldschoolpdf.infrastructure.pdf_process import PdfProcess
+    from oldschoolpdf.infrastructure.recovery import (
+        RecoveredSession,
+        RecoveryStore,
+        SessionFolder,
+    )
 
 
 @dataclass(frozen=True, slots=True)
@@ -52,6 +58,23 @@ class PageFrame:
         )
 
 
+class PlainScratch:
+    """Pasta temporária comum, sem registro para recuperar depois de uma queda."""
+
+    def __init__(self) -> None:
+        self._folder = TemporaryDirectory(prefix="oldschoolpdf-edits-", ignore_cleanup_errors=True)
+        self.name = self._folder.name
+
+    def remember(self, source: Path, working: Path, page: int) -> None:
+        """Sem efeito: a pasta temporária não é oferecida na próxima abertura."""
+
+    def forget(self) -> None:
+        """Sem efeito, pelo mesmo motivo."""
+
+    def cleanup(self) -> None:
+        self._folder.cleanup()
+
+
 CLEANUP_ATTEMPTS = 10
 CLEANUP_INTERVAL_MS = 500
 
@@ -75,11 +98,16 @@ class PdfWorkspace(QObject):
     jobs_changed = Signal()
 
     def __init__(
-        self, jobs: JobRegistry, process_factory: Callable[[QObject], "PdfProcess"]
+        self,
+        jobs: JobRegistry,
+        process_factory: Callable[[QObject], "PdfProcess"],
+        recovery: "RecoveryStore | None" = None,
     ) -> None:
         super().__init__()
         self.jobs = jobs
         self.process_factory = process_factory
+        self.recovery = recovery
+        self.keep_recovery = True
         self._queue: deque[PdfViewer] = deque()
         self._running: set[PdfViewer] = set()
         self._documents: set[PdfViewer] = set()
@@ -97,8 +125,15 @@ class PdfWorkspace(QObject):
         if self._queue:
             self._timer.start(0)
 
-    def open(self, path: Path) -> "PdfViewer":
-        viewer = PdfViewer(path, self)
+    def new_scratch(self) -> "PlainScratch | SessionFolder":
+        """Pasta das revisões. Sem recuperação disponível, usa a temporária do sistema."""
+        if self.recovery is not None and self.keep_recovery:
+            with suppress(OSError, OldSchoolPDFError):
+                return self.recovery.create()
+        return PlainScratch()
+
+    def open(self, path: Path, recovered: "RecoveredSession | None" = None) -> "PdfViewer":
+        viewer = PdfViewer(path, self, recovered)
         self._documents.add(viewer)
         self.wake(viewer)
         return viewer
@@ -196,7 +231,12 @@ class PdfViewer(QObject):
     matches_found = Signal(object)
     matches_failed = Signal(str)
 
-    def __init__(self, path: Path, workspace: PdfWorkspace) -> None:
+    def __init__(
+        self,
+        path: Path,
+        workspace: PdfWorkspace,
+        recovered: "RecoveredSession | None" = None,
+    ) -> None:
         super().__init__(workspace)
         self.workspace = workspace
         self.session = DocumentSession(path)
@@ -230,7 +270,7 @@ class PdfViewer(QObject):
         self._save_revision = False
         self._command: tuple[str, dict] | None = None
         self._objects_page: int | None = None
-        self._scratch: TemporaryDirectory | None = None
+        self._scratch: PlainScratch | SessionFolder | None = None
         self._continuous: deque[RasterRequest] = deque()
         self.open_job = self._job("pdf_open", "Abrir PDF")
         self.search_job: UUID | None = None
@@ -246,6 +286,14 @@ class PdfViewer(QObject):
         self.printing = False
         self._editing_text = False
         self._inflight: tuple[str, object] | None = None
+        if recovered is not None:
+            # Continua na pasta da sessão interrompida, a partir da última revisão validada.
+            self._scratch = recovered.folder
+            self._open_path = self.session.working_copy = recovered.working
+            self.session.dirty = True
+            self.saved_revision = -1
+            self.page = recovered.page
+            self.notice = "Reabrindo as alterações não gravadas…"
         self._worker = self._new_worker()
 
     def _new_worker(self) -> "PdfProcess":
@@ -393,9 +441,7 @@ class PdfViewer(QObject):
             return False
         if self._scratch is None:
             try:
-                self._scratch = TemporaryDirectory(
-                    prefix="oldschoolpdf-edits-", ignore_cleanup_errors=True
-                )
+                self._scratch = self.workspace.new_scratch()
             except OSError:
                 self.message.emit("Não foi possível criar a pasta temporária de trabalho.")
                 return False
@@ -520,9 +566,19 @@ class PdfViewer(QObject):
             self.has_saved_copy = True
             self.saved_revision = self.revision
             self.session.dirty = False
+            self._remember_work()
         self.busy = ""
         self.changed.emit()
         self.export_completed.emit(saved, message)
+
+    def _remember_work(self) -> None:
+        """Mantém o registro de recuperação igual ao estado da aba."""
+        if self._scratch is None:
+            return
+        if self.session.dirty and self.session.working_copy is not None:
+            self._scratch.remember(self.session.source_path, self.session.working_copy, self.page)
+        else:
+            self._scratch.forget()
 
     def _changed_revision(self, result: dict) -> None:
         if result["working_copy"] is not None:
@@ -540,6 +596,7 @@ class PdfViewer(QObject):
         self.info = replace(self.info, page_count=result["page_count"])
         self.page = result["page"]
         self.can_undo, self.can_redo = result["undo"], result["redo"]
+        self._remember_work()
         self.workspace.invalidate(self.session.session_id)
         self._render = self._objects_page = None
         self._render_pending = False

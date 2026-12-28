@@ -81,6 +81,12 @@ class PreferencesDialog(QDialog):
         self.restore = QCheckBox(self.tr("Restaurar geometria e painéis ao iniciar"))
         self.restore.setChecked(preferences.restore_layout)
         form.addRow(self.restore)
+        self.splash = QCheckBox(self.tr("Mostrar a tela de abertura com o Tubinho"))
+        self.splash.setChecked(preferences.show_splash)
+        form.addRow(self.splash)
+        self.tips = QCheckBox(self.tr("Mostrar a Dica do dia ao abrir"))
+        self.tips.setChecked(preferences.show_tips)
+        form.addRow(self.tips)
         note = QLabel(
             self.tr(
                 "As alterações são aplicadas ao confirmar. Os temas também podem ser "
@@ -149,11 +155,21 @@ class PreferencesDialog(QDialog):
         path.setWordWrap(True)
         path.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
         local_form.addRow(self.tr("Arquivo local:"), path)
+        self.recent = QCheckBox(self.tr("Lembrar os arquivos abertos recentemente"))
+        self.recent.setChecked(preferences.remember_recent)
+        self.recent.setToolTip(self.tr("Desligar também apaga a lista atual."))
+        local_form.addRow(self.recent)
+        self.recovery = QCheckBox(self.tr("Guardar alterações para recuperar depois de uma queda"))
+        self.recovery.setChecked(preferences.keep_recovery)
+        self.recovery.setToolTip(self.tr("Vale para os documentos editados a partir de agora."))
+        local_form.addRow(self.recovery)
         privacy = QLabel(
             self.tr(
                 "O aplicativo não faz chamadas de rede, não envia documentos e não "
-                "possui telemetria. O histórico de edição usa arquivos temporários locais "
-                "enquanto a aba está aberta. Senhas ficam na memória durante a sessão."
+                "possui telemetria. As versões de trabalho ficam neste computador enquanto a "
+                "aba está aberta e são apagadas quando você a fecha. Se o programa cair, elas "
+                "continuam guardadas até você recuperar ou descartar. PDFs com senha continuam "
+                "protegidos, e as senhas ficam só na memória."
             )
         )
         privacy.setWordWrap(True)
@@ -206,4 +222,8 @@ class PreferencesDialog(QDialog):
             pdf_parallelism=self.parallelism.value(),
             ocr_tessdata=self._preferences.ocr_tessdata,
             ocr_languages=self._preferences.ocr_languages,
+            show_splash=self.splash.isChecked(),
+            show_tips=self.tips.isChecked(),
+            remember_recent=self.recent.isChecked(),
+            keep_recovery=self.recovery.isChecked(),
         )

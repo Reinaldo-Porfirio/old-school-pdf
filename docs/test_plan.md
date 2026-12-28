@@ -115,6 +115,25 @@ navegadores e digitalizadores com OCR, e abrir o resultado no Word e no LibreOff
 Verificação manual recomendada: numerar e aplicar marca d'água em PDFs reais do Word, de
 navegadores e digitalizados; conferir a impressão e a abertura em outros leitores de PDF.
 
+## Início, mascote e recuperação (0.11)
+
+Automação em `tests/gui/test_start.py`.
+
+| Caso | Verificação |
+|---|---|
+| Programa morto à força no meio de uma edição, em outro processo | Alteração recuperada, original igual, edição continua |
+| Outra janela aberta com o mesmo recurso | O trabalho dela não é oferecido |
+| Decidir depois, descartar com e sem confirmação, fechar a aba | Só o que foi pedido é apagado, e não volta |
+| Gravar, desfazer até o original e refazer | O registro existe só quando há o que gravar |
+| Registros inválidos, caminhos para fora da pasta, sobras antigas | Ignorados; nada de fora é tocado |
+| Tarefas do Início: arquivo cancelado, troca de aba, permissão negada, OCR sem modelos | Comando certo ou aviso, sem abrir ferramenta fora de hora |
+| Recentes: ordem, repetidos, limite, arquivo sumido, limpar e desligar | Lista e INI coerentes |
+| INI de outro programa ou com valores inválidos | Preservado; valores padrão |
+| Mascote em todas as expressões, poses e densidades de tela | Sem cortes e no mesmo tamanho |
+
+Verificação manual recomendada: editar um PDF, encerrar o programa pelo Gerenciador de Tarefas e
+abrir de novo.
+
 ## Regressão do M0
 
 - Inicialização: QApplication real, QMainWindow, nove menus, três barras, três

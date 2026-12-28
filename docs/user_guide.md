@@ -5,6 +5,34 @@ Abra o Old School PDF com `python -m oldschoolpdf`. Pressione **Ctrl+O**, use
 o progresso na aba e na fila. PDFs protegidos pedem a senha na aba e permitem
 nova tentativa. Fechar a aba cancela a abertura.
 
+## Tela inicial
+
+A tela **Início** pergunta o que você quer fazer. Escolha uma tarefa, como **Juntar PDFs**,
+**Passar para Word** ou **Assinar**; quando a tarefa precisa de um PDF, o programa pede o arquivo,
+abre e já chama a ferramenta certa. **Ler um scan** leva à configuração do OCR se os modelos de
+idioma ainda não estiverem prontos. **Ctrl+1** volta ao Início.
+
+**Abertos recentemente** guarda os dez últimos PDFs, também em **Arquivo > Abrir recente**. A lista
+fica só neste computador. **Limpar lista** apaga tudo, e **Ferramentas > Preferências > Local e
+privacidade** desliga o recurso.
+
+A **Dica do dia** aparece ao abrir o programa. Desmarque **Mostrar dicas ao abrir** para parar;
+ela continua em **Ajuda > Dica do dia**. A tela de abertura com o Tubinho pode ser desligada em
+**Preferências > Aparência e janela**.
+
+## Recuperar alterações depois de uma queda
+
+Se faltar luz, o Windows reiniciar ou o programa fechar sozinho, as alterações não gravadas ficam
+guardadas neste computador. Na próxima abertura, uma janela lista os documentos:
+
+- **Recuperar marcados** abre cada um com as alterações, ainda por gravar. Use **Salvar como**.
+- **Decidir depois** deixa tudo guardado para a próxima vez.
+- **Descartar tudo** pede confirmação e apaga as alterações guardadas.
+
+O arquivo original nunca é alterado. Desfazer recomeça a partir da versão recuperada. Ao gravar ou
+fechar a aba descartando, a cópia guardada é apagada. PDFs com senha continuam protegidos e pedem a
+senha de novo. O recurso pode ser desligado em **Preferências > Local e privacidade**.
+
 ## Ler e encontrar informações
 
 - Selecione uma miniatura, use o número acima da página ou pressione **Page Up**

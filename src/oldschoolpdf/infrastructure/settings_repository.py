@@ -11,6 +11,7 @@ from oldschoolpdf.application.preferences import (
     DEFAULT_SHORTCUTS,
     DEFAULT_THEME,
     EDITOR_SHORTCUTS,
+    MAX_RECENT,
     THEME_NAMES,
     VIEWER_SHORTCUTS,
     Preferences,
@@ -60,6 +61,15 @@ class SettingsRepository:
             parallelism = settings.value("viewer/parallelism", 2, type=int)
             tessdata = settings.value("ocr/tessdata", "", type=str)
             validated = settings.value("ocr/languages", "", type=str).split("+")
+            switches = tuple(
+                settings.value(key, True, type=bool)
+                for key in (
+                    "start/splash",
+                    "start/tips",
+                    "start/remember_recent",
+                    "start/keep_recovery",
+                )
+            )
             shortcuts = json.loads(settings.value("preferences/shortcuts", "{}", type=str))
             if not isinstance(shortcuts, dict) or any(
                 not isinstance(k, str) or not isinstance(v, str) for k, v in shortcuts.items()
@@ -104,6 +114,7 @@ class SettingsRepository:
                 parallelism,
                 tessdata,
                 tuple(language for language in OCR_LANGUAGES if language in validated),
+                *switches,
             )
         except (ValueError, TypeError, OverflowError):
             self.warnings.append("Preferências inválidas; os valores padrão foram carregados.")
@@ -125,6 +136,45 @@ class SettingsRepository:
             return None
         return WindowLayout(geometry, state)
 
+    def _own(self) -> QSettings | None:
+        """Configurações deste programa, ou None se o arquivo for de outro."""
+        settings = self._open()
+        if self.path.exists() and settings.value("application/id", "") != SETTINGS_ID:
+            return None
+        return settings
+
+    def _store(self, key: str, value: object) -> None:
+        # Conveniências da abertura: uma falha aqui não interrompe o trabalho.
+        if (settings := self._own()) is not None:
+            settings.setValue("application/id", SETTINGS_ID)
+            settings.setValue(key, value)
+            settings.sync()
+
+    def load_recent(self) -> list[Path]:
+        settings = self._own()
+        try:
+            raw = json.loads(settings.value("start/recent", "[]", type=str)) if settings else []
+        except (ValueError, TypeError):
+            return []
+        if not isinstance(raw, list):
+            return []
+        paths = [Path(item) for item in raw if isinstance(item, str) and "\0" not in item]
+        return [path for path in paths if path.is_absolute()][:MAX_RECENT]
+
+    def save_recent(self, paths: list[Path]) -> None:
+        names = [str(path) for path in paths[:MAX_RECENT]]
+        self._store("start/recent", json.dumps(names, ensure_ascii=False))
+
+    def load_tip(self) -> int:
+        settings = self._own()
+        try:
+            return max(0, settings.value("start/tip", 0, type=int)) if settings else 0
+        except (ValueError, TypeError, OverflowError):
+            return 0
+
+    def save_tip(self, index: int) -> None:
+        self._store("start/tip", index)
+
     def save(self, preferences: Preferences, layout: WindowLayout) -> None:
         settings = self._open()
         # Nunca transformar um PDF ou um INI de outro programa em preferências.
@@ -143,6 +193,10 @@ class SettingsRepository:
         settings.setValue("viewer/parallelism", preferences.pdf_parallelism)
         settings.setValue("ocr/tessdata", preferences.ocr_tessdata)
         settings.setValue("ocr/languages", "+".join(preferences.ocr_languages))
+        settings.setValue("start/splash", preferences.show_splash)
+        settings.setValue("start/tips", preferences.show_tips)
+        settings.setValue("start/remember_recent", preferences.remember_recent)
+        settings.setValue("start/keep_recovery", preferences.keep_recovery)
         settings.setValue("layout/version", LAYOUT_VERSION)
         settings.setValue("layout/geometry", layout.geometry)
         settings.setValue("layout/state", layout.state)
